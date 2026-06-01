@@ -1,0 +1,75 @@
+version: "3.9"
+
+# Three server nodes on the same Docker network.
+# Node 3 has the highest ID → initial leader.
+# Kill node3 to observe a Bully election; node2 takes over.
+
+services:
+  node1:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.server
+    container_name: chatroom-node1
+    environment:
+      NODE_ID:        "1"
+      NODE_1_HOST:    "node1"
+      NODE_2_HOST:    "node2"
+      NODE_3_HOST:    "node3"
+      LOG_PATH:       "/app/data/messages.log"
+    ports:
+      - "9001:9001"   # clients
+      - "9101:9101"   # inter-node
+    volumes:
+      - node1_data:/app/data
+    networks:
+      - chatnet
+    restart: unless-stopped
+
+  node2:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.server
+    container_name: chatroom-node2
+    environment:
+      NODE_ID:        "2"
+      NODE_1_HOST:    "node1"
+      NODE_2_HOST:    "node2"
+      NODE_3_HOST:    "node3"
+      LOG_PATH:       "/app/data/messages.log"
+    ports:
+      - "9002:9002"
+      - "9102:9102"
+    volumes:
+      - node2_data:/app/data
+    networks:
+      - chatnet
+    restart: unless-stopped
+
+  node3:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.server
+    container_name: chatroom-node3
+    environment:
+      NODE_ID:        "3"
+      NODE_1_HOST:    "node1"
+      NODE_2_HOST:    "node2"
+      NODE_3_HOST:    "node3"
+      LOG_PATH:       "/app/data/messages.log"
+    ports:
+      - "9003:9003"
+      - "9103:9103"
+    volumes:
+      - node3_data:/app/data
+    networks:
+      - chatnet
+    restart: unless-stopped
+
+volumes:
+  node1_data:
+  node2_data:
+  node3_data:
+
+networks:
+  chatnet:
+    driver: bridge
